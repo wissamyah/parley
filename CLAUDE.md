@@ -1,0 +1,21 @@
+# Parley
+
+Local macOS voice dictation app (SwiftUI, Swift Package, macOS 14+, Apple Silicon).
+
+- Speech-to-text runs on-device (`Core/Transcriber.swift`): Parakeet Ultra via FluidAudio by default, or Whisper via WhisperKit. Models download to `~/Library/Application Support/Parley/Models`.
+- Text cleanup and Command Mode use OpenRouter (`AI/OpenRouterClient.swift`, prompts in `AI/TextPolisher.swift`). The key is kept in the Keychain.
+- Flow: `HotkeyManager` → `DictationController` → `AudioRecorder` → `Transcriber` → `TextPolisher` → `TextInserter` (paste with ⌘V, then restore the clipboard).
+- UI: floating pill `UI/Pill.swift`, main window `UI/MainView.swift` with one view per sidebar section.
+- Colours come from `UI/Theme.swift`: use `Theme.accent` / `Theme.accentColor` (or `@Environment(\.accentTheme)` where a `Color` is needed), never hardcoded accent colours. New windows need `.themed()` at their root.
+- Third-party licenses: list new dependencies or models in `THIRD_PARTY_NOTICES.md`; `build.sh` bundles their license texts into the app.
+- Data lives as JSON in `~/Library/Application Support/Parley`; settings in UserDefaults (`Stores/Settings.swift`).
+
+## Build and run
+
+    scripts/build.sh release --install --run   # builds build/Parley.app, copies to /Applications, launches
+    swift build                                 # quick compile check
+    scripts/make-icon.sh                        # rebuilds Resources/AppIcon.icns from Resources/AppIcon.png
+
+Builds are signed with a self-signed "Parley Local" certificate in the login keychain, or the identity named in
+`PARLEY_SIGN_IDENTITY` (it shows as "not trusted", which is fine). Its signature stays the same between builds, so Accessibility permission sticks.
+If that certificate is missing, build.sh falls back to ad-hoc signing and permissions reset on every rebuild.
