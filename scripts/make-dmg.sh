@@ -14,9 +14,10 @@ VERSION=$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.pli
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 
-# Nothing about the computer it was built on belongs in a public file.
+# Nothing about the computer it was built on belongs in a public file. With Xcode 26 or earlier this also means
+# that the app looks for its resources in the build folder, and stops working on other Macs.
 if grep -rqaF "$HOME" "$APP"; then
-  echo "The app contains the path of your home folder:" >&2
+  echo "The app contains the path of your home folder. Build it with Xcode 27 or later:" >&2
   grep -rlaF "$HOME" "$APP" >&2
   exit 1
 fi

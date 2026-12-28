@@ -10,11 +10,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-latest
+    # Xcode 26 builds an app that looks for its resources in the build folder, so it fails on other Macs.
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Builds the app and starts it once with --version.
-      - run: PARLEY_SIGN_IDENTITY=- scripts/build.sh release
+      # Builds the download, checks it and starts the app once with --version.
+      - run: scripts/make-dmg.sh

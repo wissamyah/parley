@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
+    # Xcode 26 builds an app that looks for its resources in the build folder, so it fails on other Macs.
+    runs-on: xcode-27
     timeout-minutes: 40
     permissions:
       contents: write

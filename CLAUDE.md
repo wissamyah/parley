@@ -26,5 +26,5 @@ If that certificate is missing, build.sh falls back to ad-hoc signing and permis
 ## Release
 
 To release: update the version in `Resources/Info.plist` and `CHANGELOG.md`, then push a tag such as `v0.1.0`.
-`.github/workflows/release.yml` builds the download and makes a draft release. `build.sh` puts Apple's
+`.github/workflows/release.yml` builds the download and makes a draft release. The download needs Xcode 27 or later. `build.sh` puts Apple's
 `libswiftCompatibilitySpan.dylib` in the app for macOS 14 and 15: never sign that file again, or it won't load.
