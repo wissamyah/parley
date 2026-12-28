@@ -8,6 +8,7 @@ Speech recognition runs on your Mac, with NVIDIA's Parakeet model through [Fluid
 
 - **Push-to-talk:** hold the dictation key, speak, release.
 - **Hands-free:** double-tap the key to keep recording, tap again to finish. Esc cancels.
+- **Words as you speak:** text appears in the field while you talk, then the polished version replaces it. Where that isn't possible (terminals, password fields, when text is selected), a live caption shows in the notch or pill. Change or turn it off in Settings.
 - **Command Mode:** hold the key with ⌃ Control to rewrite the selected text ("make this more formal", "translate to French") or to write something new.
 - **Dictionary:** names and jargon spelled your way. Parley can learn them when you fix a word after dictating.
 - **Snippets:** say a short trigger like "my calendar link" and get the full text.
@@ -49,7 +50,7 @@ With ad-hoc signing the signature changes on every build, so macOS asks for Acce
 | Permission | Why |
 | --- | --- |
 | Microphone | To record while you hold the dictation key. |
-| Accessibility | To detect the dictation key anywhere, paste the result (⌘V), and read the text around your cursor. |
+| Accessibility | To detect the dictation key anywhere, type and paste the result, and read the text around your cursor. |
 
 Parley watches the keyboard only to detect its own key and Esc. It does not record or store keystrokes.
 
@@ -74,6 +75,8 @@ OpenRouter passes the request to the model you picked. Their privacy policies ap
 - Settings in UserDefaults.
 
 When **Dictionary → Learn from my corrections** is on (the default), Parley rereads the field you dictated into 6 and 15 seconds afterwards to spot words you corrected.
+
+While you speak, live text is transcribed on-device too. The app you're dictating into can see those provisional words before you finish, for example a site that saves drafts or shows typing indicators. Choose **In the notch or pill** in Settings to avoid that.
 
 ## Project layout
 

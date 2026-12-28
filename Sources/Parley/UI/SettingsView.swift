@@ -127,6 +127,9 @@ struct SettingsView: View {
                 SettingRow(title: "Mute audio while dictating", detail: "Silences music and videos while you speak.", symbol: "speaker.slash.fill") {
                     Toggle("", isOn: $settings.muteMediaWhileDictating).labelsHidden().toggleStyle(.switch)
                 }
+                SettingRow(title: "Show words as you speak", detail: liveTextDetail, symbol: "text.word.spacing") {
+                    Dropdown(selection: $settings.liveText, options: LiveTextMode.allCases.map { ($0, $0.title) })
+                }
                 SettingRow(title: "Status indicator", detail: "Grows out of the MacBook notch. Screens without one use the pill.", symbol: "rectangle.topthird.inset.filled") {
                     Dropdown(selection: $settings.indicatorStyle, options: IndicatorStyle.allCases.map { ($0, $0.title) })
                 }
@@ -195,6 +198,14 @@ struct SettingsView: View {
         case .checking: "Checking with OpenRouter…"
         case .ok(let credit): credit.map { "Key works · $\(String(format: "%.2f", $0)) credit left" } ?? "Key works."
         case .bad(let m): m
+        }
+    }
+
+    private var liveTextDetail: String {
+        switch settings.liveText {
+        case .field: "Typed where your cursor is, then replaced by the polished text. Terminals and some apps use the notch or pill."
+        case .indicator: "A live caption. Only the polished text goes into the app."
+        case .off: "Text appears once you finish speaking."
         }
     }
 

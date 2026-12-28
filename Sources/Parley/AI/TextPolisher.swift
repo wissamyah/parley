@@ -177,6 +177,9 @@ enum TextPolisher {
         map.reduce(text) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
     }
 
+    /// Live text while speaking: the on-device cleanup only.
+    static func live(_ text: String, context: DictationContext) -> String { finishLocally(text, context: context) }
+
     /// Without AI: dictionary spelling, simple filler removal, and spacing.
     private static func finishLocally(_ text: String, context: DictationContext) -> String {
         var t = text
@@ -194,7 +197,7 @@ enum TextPolisher {
     }
 
     /// Adds a leading space when continuing text that doesn't end in whitespace.
-    private static func joinWithCursor(_ text: String, context: DictationContext) -> String {
+    static func joinWithCursor(_ text: String, context: DictationContext) -> String {
         guard let before = context.textBeforeCursor, let last = before.last, !text.isEmpty else { return text }
         if last.isWhitespace || "([{\"'/".contains(last) { return text }
         if let f = text.first, ".,;:!?)".contains(f) { return text }

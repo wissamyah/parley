@@ -44,6 +44,12 @@ final class AudioRecorder: ObservableObject {
         DispatchQueue.main.async { self.isRecording = true }
     }
 
+    /// What has been recorded so far, from sample `start` on.
+    func samples(from start: Int) -> [Float] {
+        lock.lock(); defer { lock.unlock() }
+        return start < samples.count ? Array(samples[start...]) : []
+    }
+
     /// Stops and returns the captured audio plus its length in seconds.
     func stop() -> (samples: [Float], duration: TimeInterval) {
         guard engine.isRunning else { return ([], 0) }

@@ -9,7 +9,7 @@ final class PillWindowController {
     private let panel: NSPanel
 
     init() {
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 320, height: 72),
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 120),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.level = .statusBar
@@ -21,6 +21,7 @@ final class PillWindowController {
         let host = NSHostingView(rootView: PillView()
             .environmentObject(DictationController.shared)
             .environmentObject(DictationController.shared.recorder)
+            .environmentObject(DictationController.shared.live)
             .environmentObject(Settings.shared)
             .themed())
         host.frame = panel.contentRect(forFrameRect: panel.frame)
@@ -51,16 +52,27 @@ final class PillWindowController {
 struct PillView: View {
     @EnvironmentObject var controller: DictationController
     @EnvironmentObject var recorder: AudioRecorder
+    @EnvironmentObject var live: LivePreview
     @Environment(\.accentTheme) private var theme
     @State private var hovering = false
 
     var body: some View {
         VStack {
             Spacer(minLength: 0)
+            if case .listening(_, false) = controller.phase, live.showsCaption {
+                LiveCaption(text: live.text)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .frame(width: 380)
+                    .background(.black.opacity(0.88), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
+                    .transition(.opacity.combined(with: .offset(y: 6)))
+            }
             content
                 .animation(.spring(response: 0.38, dampingFraction: 0.78), value: controller.phase)
                 .animation(.spring(response: 0.3, dampingFraction: 0.8), value: hovering)
         }
+        .animation(.spring(response: 0.38, dampingFraction: 0.78), value: live.showsCaption)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -195,4 +207,25 @@ struct ThinkingDots: View {
         }
         .onAppear { on = true }
     }
+}
+
+/// The words heard so far, on two lines that always show the newest. Words that may still change are dimmed.
+struct LiveCaption: View {
+    var text: LivePreview.Text
+
+    var body: some View {
+        (Text(text.settled).foregroundStyle(.white.opacity(0.95))
+            + Text(text.settled.isEmpty || text.tentative.isEmpty ? "" : " ")
+            + Text(text.tentative).foregroundStyle(.white.opacity(0.5)))
+            .font(.system(size: 12, weight: .medium))
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // Older lines slide out at the top.
+            .frame(height: Self.height, alignment: .bottom)
+            .clipped()
+            .animation(.easeOut(duration: 0.15), value: text)
+    }
+
+    static let height: CGFloat = 30
 }

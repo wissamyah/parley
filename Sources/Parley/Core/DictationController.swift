@@ -19,6 +19,8 @@ final class DictationController: ObservableObject {
     /// Set when AI polishing last failed (the raw transcript was typed instead); cleared on success.
     @Published private(set) var lastAIError: String?
     let recorder = AudioRecorder()
+    let live = LivePreview()
+    private var liveField: LiveField?
     private let hotkeys = HotkeyManager()
     private var context = DictationContext()
     private var selection: String?
@@ -76,7 +78,7 @@ final class DictationController: ObservableObject {
         do { try recorder.start() } catch { return show(error: error.localizedDescription) }
         Feedback.start()
         phase = .listening(handsFree: handsFree, command: false)
-        if command { Task { await enterCommandMode() } }
+        if command { Task { await enterCommandMode() } } else { startLiveText() }
 
         maxLengthTimer?.cancel()
         maxLengthTimer = Task { [weak self] in
@@ -89,7 +91,53 @@ final class DictationController: ObservableObject {
         guard case .listening(let hf, _) = phase else { return }
         isCommand = true
         phase = .listening(handsFree: hf, command: true)
+        await removeLiveText().value
         selection = context.selectedText?.isEmpty == false ? context.selectedText : await TextInserter.selectedText()
+    }
+
+    // MARK: Live text
+
+    private func startLiveText() {
+        liveField = nil
+        let mode = Settings.shared.liveText
+        guard mode != .off else { return }
+        if mode == .field { LiveField.prepare() }
+        var attempts = 0
+        live.start(audio: { [recorder] in recorder.samples(from: $0) }, type: { [weak self] words in
+            guard mode == .field, let self else { return false }
+            // Looked up with the first words rather than at key press: browsers and Electron apps need time to respond.
+            if self.liveField == nil, attempts < 5 {
+                attempts += 1
+                if (self.context.textBeforeCursor ?? "").isEmpty {
+                    let now = ContextReader.capture()
+                    if now.bundleID == self.context.bundleID { self.context = now }
+                }
+                self.liveField = LiveField(context: self.context)
+            }
+            return await self.liveField?.update(to: TextPolisher.live(words, context: self.context)) ?? false
+        })
+    }
+
+    /// Takes back what was typed live. The session's state is let go of right away, so a new dictation can start meanwhile.
+    @discardableResult
+    private func removeLiveText() -> Task<Void, Never> {
+        let field = liveField
+        liveField = nil
+        let running = live.stop()
+        return Task {
+            await running?.value
+            _ = await field?.finish(with: "")
+        }
+    }
+
+    /// Puts the finished text in the app, in place of any live text.
+    /// Returns false if the live text is somewhere it can't be replaced any more.
+    private func deliver(_ text: String) async -> Bool {
+        let field = liveField
+        liveField = nil
+        let outcome = await field?.finish(with: text) ?? .untouched
+        if outcome == .untouched { await TextInserter.insert(text) }
+        return outcome != .lost
     }
 
     func finish() {
@@ -98,7 +146,11 @@ final class DictationController: ObservableObject {
         hotkeys.reset()
         let (samples, duration) = recorder.stop()
         Feedback.stop()
-        guard duration >= 0.35 else { phase = .idle; return }
+        guard duration >= 0.35 else {
+            phase = .idle
+            removeLiveText()
+            return
+        }
 
         let command = isCommand
         phase = .processing(command: command)
@@ -109,10 +161,15 @@ final class DictationController: ObservableObject {
             do {
                 let clock = ContinuousClock()
                 let released = clock.now
+                await live.stop()?.value
+                if Task.isCancelled { return }
                 let (raw, lang) = try await Transcriber.shared.transcribe(samples)
                 let transcribed = clock.now
-                guard !raw.isEmpty else { return show(error: "Didn't catch that.") }
                 if Task.isCancelled { return }
+                guard !raw.isEmpty else {
+                    await removeLiveText().value
+                    return show(error: "Didn't catch that.")
+                }
 
                 let output: String
                 if command {
@@ -124,7 +181,7 @@ final class DictationController: ObservableObject {
                     } catch {
                         lastAIError = error.localizedDescription
                         // AI unavailable: still type what was said.
-                        output = raw
+                        output = TextPolisher.joinWithCursor(raw, context: ctx)
                         Self.log.error("Parley: polishing failed, inserted raw text: \(error.localizedDescription, privacy: .public)")
                     }
                 }
@@ -145,12 +202,19 @@ final class DictationController: ObservableObject {
                     | \(route, privacy: .public)
                     """)
 
-                await TextInserter.insert(output)
-                if !command { CorrectionWatcher.shared.watch(inserted: output) }
+                let delivered = await deliver(output)
+                if !command, delivered { CorrectionWatcher.shared.watch(inserted: output) }
                 DataStore.shared.add(Transcript(raw: raw, polished: output, appName: ctx.appName, bundleID: ctx.bundleID,
                                                 duration: duration, mode: command ? .command : .dictation, language: lang))
-                show(done: output)
+                if delivered {
+                    show(done: output)
+                } else {
+                    show(error: Settings.shared.keepHistory ? "The field changed. Polished text is in History."
+                                                            : "The field changed, so the live text was left as is.")
+                }
             } catch {
+                if Task.isCancelled { return }
+                await removeLiveText().value
                 show(error: error.localizedDescription)
             }
         }
@@ -161,6 +225,7 @@ final class DictationController: ObservableObject {
         work?.cancel()
         hotkeys.reset()
         if recorder.isRecording { _ = recorder.stop(); Feedback.cancel() }
+        removeLiveText()
         phase = .idle
     }
 

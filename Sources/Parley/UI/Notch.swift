@@ -59,15 +59,17 @@ final class NotchModel: ObservableObject {
     @Published var phase: DictationController.Phase = .idle
     @Published var hovering = false
     @Published var idleHover = true
+    /// Whether live words are shown under the notch.
+    @Published var captioned = false
     /// The hardware notch, in points.
     @Published var notch = CGSize(width: 185, height: 32)
 
-    enum Look: Equatable { case closed, hover, listening, processing, done, error }
+    enum Look: Equatable { case closed, hover, listening, captioned, processing, done, error }
 
     var look: Look {
         switch phase {
         case .idle: hovering && idleHover ? .hover : .closed
-        case .listening: .listening
+        case .listening(_, let command): captioned && !command ? .captioned : .listening
         case .processing: .processing
         case .done: .done
         case .error: .error
@@ -82,6 +84,7 @@ final class NotchModel: ObservableObject {
         case .closed: return CGSize(width: w - 10, height: h - 4)
         case .hover: return CGSize(width: w + 2 * 34, height: h + 30)
         case .listening: return CGSize(width: w + 2 * 70, height: h)
+        case .captioned: return CGSize(width: max(w + 2 * 96, 380), height: h + LiveCaption.height + 14)
         case .processing: return CGSize(width: w + 2 * 62, height: h)
         case .done: return CGSize(width: w + 2 * 54, height: h)
         case .error: return CGSize(width: max(w + 2 * 96, 380), height: h + 34)
@@ -92,7 +95,7 @@ final class NotchModel: ObservableObject {
     var bottomRadius: CGFloat {
         switch look {
         case .closed: 8
-        case .hover, .error: 18
+        case .hover, .error, .captioned: 18
         default: 14
         }
     }
@@ -141,11 +144,20 @@ final class NotchWindowController {
             .environmentObject(model)
             .environmentObject(DictationController.shared)
             .environmentObject(DictationController.shared.recorder)
+            .environmentObject(DictationController.shared.live)
             .themed())
         host.frame = NSRect(origin: .zero, size: Self.canvas)
         panel.contentView = host
 
         refreshGeometry()
+
+        let live = DictationController.shared.live
+        live.$text.combineLatest(live.$isInField)
+            .map { !$0.isEmpty && !$1 }
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] in self?.model.captioned = $0 }
+            .store(in: &cancellables)
 
         // Mouse-moved monitors don't need Accessibility. They decide when the notch takes clicks,
         // so the transparent canvas around it never blocks the menu bar.
@@ -256,6 +268,7 @@ struct NotchView: View {
     @Environment(\.accentTheme) private var theme
     @EnvironmentObject var controller: DictationController
     @EnvironmentObject var recorder: AudioRecorder
+    @EnvironmentObject var live: LivePreview
 
     private let spring = Animation.spring(response: 0.42, dampingFraction: 0.82)
 
@@ -307,7 +320,7 @@ struct NotchView: View {
 
     private var glow: Color {
         switch model.look {
-        case .listening, .processing: command ? theme.bright : .white.opacity(0.6)
+        case .listening, .captioned, .processing: command ? theme.bright : .white.opacity(0.6)
         case .done: .green
         case .error: .orange
         default: .clear
@@ -323,6 +336,28 @@ struct NotchView: View {
         }
         .padding(.horizontal, 12)
         .frame(height: model.notch.height)
+    }
+
+    private var listeningWings: some View {
+        wings {
+            if case .listening(true, _) = model.phase {
+                Image(systemName: "stop.fill")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 18, height: 18)
+                    .background(.red.gradient, in: Circle())
+                    .help("Stop dictation")
+            } else if command {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(theme.bright.gradient)
+            } else {
+                RecordingDot()
+            }
+        } right: {
+            Waveform(levels: Array(recorder.levels.suffix(9)), tint: tint)
+                .frame(width: 40, height: 16)
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -343,25 +378,16 @@ struct NotchView: View {
             }
             .transition(reveal(offset: -4))
 
-        case .listening:
-            wings {
-                if case .listening(true, _) = model.phase {
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 18, height: 18)
-                        .background(.red.gradient, in: Circle())
-                        .help("Stop dictation")
-                } else if command {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(theme.bright.gradient)
-                } else {
-                    RecordingDot()
+        // One branch for both, so the waveform carries on while the caption opens below it.
+        case .listening, .captioned:
+            VStack(spacing: 0) {
+                listeningWings
+                if model.look == .captioned {
+                    LiveCaption(text: live.text)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 2)
+                        .transition(reveal(offset: -4))
                 }
-            } right: {
-                Waveform(levels: Array(recorder.levels.suffix(9)), tint: tint)
-                    .frame(width: 40, height: 16)
             }
             .transition(reveal())
 

@@ -34,6 +34,7 @@ final class Settings: ObservableObject {
     @Published var muteMediaWhileDictating: Bool { didSet { d.set(muteMediaWhileDictating, forKey: "muteMedia") } }
     @Published var showPillWhenIdle: Bool { didSet { d.set(showPillWhenIdle, forKey: "showPillWhenIdle") } }
     @Published var indicatorStyle: IndicatorStyle { didSet { d.set(indicatorStyle.rawValue, forKey: "indicatorStyle") } }
+    @Published var liveText: LiveTextMode { didSet { d.set(liveText.rawValue, forKey: "liveText") } }
     @Published var keepHistory: Bool { didSet { d.set(keepHistory, forKey: "keepHistory") } }
     @Published var restoreClipboard: Bool { didSet { d.set(restoreClipboard, forKey: "restoreClipboard") } }
     @Published var hasOnboarded: Bool { didSet { d.set(hasOnboarded, forKey: "hasOnboarded") } }
@@ -66,6 +67,7 @@ final class Settings: ObservableObject {
             "muteMedia": false,
             "showPillWhenIdle": true,
             "indicatorStyle": IndicatorStyle.notch.rawValue,
+            "liveText": LiveTextMode.field.rawValue,
             "keepHistory": true,
             "restoreClipboard": true,
             "hasOnboarded": false,
@@ -93,6 +95,7 @@ final class Settings: ObservableObject {
         muteMediaWhileDictating = d.bool(forKey: "muteMedia")
         showPillWhenIdle = d.bool(forKey: "showPillWhenIdle")
         indicatorStyle = IndicatorStyle(rawValue: d.string(forKey: "indicatorStyle") ?? "") ?? .notch
+        liveText = LiveTextMode(rawValue: d.string(forKey: "liveText") ?? "") ?? .field
         keepHistory = d.bool(forKey: "keepHistory")
         restoreClipboard = d.bool(forKey: "restoreClipboard")
         hasOnboarded = d.bool(forKey: "hasOnboarded")

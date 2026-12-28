@@ -109,6 +109,22 @@ enum DictationTrigger: String, Codable, CaseIterable, Identifiable {
 }
 
 /// Where the dictation status shows: grown out of the MacBook notch, or the floating pill at the bottom.
+/// Where words appear while you are still speaking.
+enum LiveTextMode: String, CaseIterable, Identifiable {
+    /// In the text field, or the notch or pill where that isn't possible.
+    case field
+    case indicator
+    case off
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .field: "In the text field"
+        case .indicator: "In the notch or pill"
+        case .off: "Off"
+        }
+    }
+}
+
 enum IndicatorStyle: String, CaseIterable, Identifiable {
     /// The notch when the screen you're on has one, the pill everywhere else.
     case notch
