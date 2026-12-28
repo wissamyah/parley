@@ -20,6 +20,9 @@ Fetched by Swift Package Manager and compiled into the app.
 | swift-crypto | Apache-2.0 | https://github.com/apple/swift-crypto |
 | yyjson | MIT | https://github.com/ibireme/yyjson |
 
+The app also includes a small part of the Swift runtime (`libswiftCompatibilitySpan.dylib`) for macOS versions
+before 26. License: Apache-2.0 with Runtime Library Exception, https://github.com/swiftlang/swift
+
 ## Speech models
 
 Not part of this repository or the app. Parley downloads the model you choose from Hugging Face

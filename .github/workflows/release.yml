@@ -1,0 +1,24 @@
+name: Release
+# Push a tag such as v0.1.0. The result is a draft, so a person looks at it before anyone can download it.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The tag matches the version
+        run: test "$GITHUB_REF_NAME" = "v$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
+      - run: scripts/make-dmg.sh
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Parley ${GITHUB_REF_NAME#v}" --generate-notes build/Parley.dmg build/Parley.dmg.sha256

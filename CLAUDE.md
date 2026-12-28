@@ -15,8 +15,16 @@ Local macOS voice dictation app (SwiftUI, Swift Package, macOS 14+, Apple Silico
 
     scripts/build.sh release --install --run   # builds build/Parley.app, copies to /Applications, launches
     swift build                                 # quick compile check
+    scripts/make-dmg.sh                         # builds build/Parley.dmg for sharing (Apple silicon, no certificate)
+    swift run Parley --render docs/images       # redraws the README demo (UI/Demo.swift); keep only demo.gif
     scripts/make-icon.sh                        # rebuilds Resources/AppIcon.icns from Resources/AppIcon.png
 
 Builds are signed with a self-signed "Parley Local" certificate in the login keychain, or the identity named in
 `PARLEY_SIGN_IDENTITY` (it shows as "not trusted", which is fine). Its signature stays the same between builds, so Accessibility permission sticks.
 If that certificate is missing, build.sh falls back to ad-hoc signing and permissions reset on every rebuild.
+
+## Release
+
+To release: update the version in `Resources/Info.plist` and `CHANGELOG.md`, then push a tag such as `v0.1.0`.
+`.github/workflows/release.yml` builds the download and makes a draft release. `build.sh` puts Apple's
+`libswiftCompatibilitySpan.dylib` in the app for macOS 14 and 15: never sign that file again, or it won't load.

@@ -276,3 +276,10 @@ extension DictationController.Phase {
         }
     }
 }
+
+#if DEBUG
+extension DictationController {
+    /// For the picture in the README.
+    func stage(_ phase: Phase) { self.phase = phase }
+}
+#endif

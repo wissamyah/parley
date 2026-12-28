@@ -130,3 +130,10 @@ final class AudioRecorder: ObservableObject {
         var errorDescription: String? { "No microphone found." }
     }
 }
+
+#if DEBUG
+extension AudioRecorder {
+    /// For the picture in the README.
+    func stage(levels: [Float]) { self.levels = levels }
+}
+#endif

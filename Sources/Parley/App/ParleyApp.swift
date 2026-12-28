@@ -10,6 +10,22 @@ struct ParleyApp: App {
     @StateObject private var controller = DictationController.shared
     @StateObject private var transcriber = Transcriber.shared
 
+    init() {
+        let arguments = CommandLine.arguments
+        // Shows that the app can start, without opening it. The release checks use it.
+        if arguments.contains("--version") {
+            print("Parley", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "(not in an app)")
+            exit(0)
+        }
+        #if DEBUG
+        if let i = arguments.firstIndex(of: "--render"), arguments.indices.contains(i + 1) {
+            _ = NSApplication.shared
+            Demo.render(to: URL(fileURLWithPath: arguments[i + 1]))
+            exit(0)
+        }
+        #endif
+    }
+
     var body: some Scene {
         Window("Parley", id: "main") {
             MainView()

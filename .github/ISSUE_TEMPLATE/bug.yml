@@ -1,0 +1,21 @@
+name: Something went wrong
+description: Parley did the wrong thing, or nothing
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove private text from screenshots, and never paste your API key.
+  - type: textarea
+    id: what
+    attributes: { label: "What did you do, and what happened?" }
+    validations: { required: true }
+  - type: input
+    id: app
+    attributes: { label: "Which app were you typing into?" }
+  - type: input
+    id: speech
+    attributes: { label: "Which speech model, and which AI model if you use one?" }
+  - type: input
+    id: system
+    attributes: { label: "macOS version and Mac model" }
+    validations: { required: true }
